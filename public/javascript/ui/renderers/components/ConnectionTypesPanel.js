@@ -13,8 +13,7 @@ export default class ConnectionTypesPanel extends DetailPanel {
 		super(keys, { summaryTitle: "Connection types", hideWhenEmpty });
 	}
 
-	/**
-	 * Compose the connection-types panel using the base panel markup.
+	/** Compose the connection-types panel using the base panel markup.
 	 *
 	 * @param {{ contents: unknown, summaryTitle: string }} data Panel component data.
 	 * @returns {DocumentFragment} The panel markup.
@@ -24,8 +23,7 @@ export default class ConnectionTypesPanel extends DetailPanel {
 		return component;
 	}
 
-	/**
-	 * Create a display row for each connection type.
+	/** Create a display row for each connection type.
 	 *
 	 * @param {Map<string, import("../../ConnectionType.js").ConnectionType>} connections Connection types to render.
 	 * @returns {HTMLElement[]} Connection-type key elements.
@@ -36,8 +34,7 @@ export default class ConnectionTypesPanel extends DetailPanel {
 		return contents;
 	}
 
-	/**
-	 * Return the panel markup.
+	/** Return the panel markup.
 	 *
 	 * @returns {string} Serialized panel HTML.
 	 */
@@ -55,8 +52,7 @@ class ConnectionTypeKey extends Component {
 		super({ connection });
 	}
 
-	/**
-	 * Build the connection-type legend entry.
+	/** Compose the component.
 	 *
 	 * @param {{ connection: import("../../ConnectionType.js").ConnectionType }} data Legend entry data.
 	 * @returns {DocumentFragment} The legend entry markup.

@@ -1,11 +1,12 @@
 import Component from "../../Component.js";
+/** @import { ContentCollection, HTMLParsableContent } from "../../Component.js" */
 
 const emptyString = "";
 
 /** A collapsible panel for rendering and updating content. */
 export default class DetailPanel extends Component {
 	/**
-	 * @param {unknown} [contents=[]] Initial content passed to {@link composeContents}.
+	 * @param {import("../../Component.js").Content} [contents=[]] Initial content passed to {@link composeContents}.
 	 * @param {{
 	 *   summaryTitle?: string,
 	 *   hideWhenEmpty?: boolean
@@ -18,10 +19,9 @@ export default class DetailPanel extends Component {
 		this.hideIfEmpty();
 	}
 
-	/**
-	 * Compose the collapsible panel markup and retain its content container.
+	/** Compose the collapsible panel component.
 	 *
-	 * @param {{ contents: unknown, summaryTitle: string }} data Panel component data.
+	 * @param {{ contents: import("../../Component.js").Content, summaryTitle: string }} data Panel component data.
 	 * @returns {DocumentFragment} The panel markup.
 	 */
 	composeComponent(data) {
@@ -39,33 +39,38 @@ export default class DetailPanel extends Component {
 		return fragment;
 	}
 
-	/**
-	 * Convert the panel content data into values for the content container.
+	/** Convert the panel content data into values for the content container.
 	 *
-	 * @param {{ contents: unknown }} data Panel component data.
-	 * @returns {unknown} Normalized panel contents, or an empty string when contents is falsy.
+	 * @param {{ contents?: ContentCollection?}} data Panel component data.
+	 * @returns {Array<HTMLParsableContent> | ""} Returns an array of normalized HTML-parsable content or an empty string.
 	 */
 	extractContents(data) {
-		if (!data.contents) return emptyString;
+		if (data.contents === undefined) return [];
 		return this.composeContents(data.contents);
 	}
 
-	/**
-	 * Normalize content into an array, using iterable values and object values when applicable.
+	/** Handles general passed content by normalizing it into an array,
+	 * 	using iterable values and object values when applicable.
 	 *
-	 * @param {unknown} contents Content to normalize.
-	 * @returns {unknown[]} Normalized content values.
+	 * @param {ContentCollection?} contents Content to normalize.
+	 * @returns {Array<HTMLParsableContent>} Normalized content values.
 	 */
 	composeContents(contents) {
+		//handle null and undefined.
 		if (contents == null) return [];
+
 		//handle Nodes and DocumentFragments.
 		if (contents instanceof Node) return [contents];
-		//handle prmitive values and strings
+
+		//handle primitive values and strings
 		if (typeof contents !== "object") return [String(contents)];
+
 		//handle ordinary objects
 		if (!(Symbol.iterator in contents)) return Object.values(contents);
+
 		//handle maps by creating an array from their values
 		if (contents instanceof Map) return Array.from(contents.values());
+
 		//handle remaining collection types
 		return Array.from(contents instanceof Map ? contents.values() : contents);
 	}
@@ -73,7 +78,7 @@ export default class DetailPanel extends Component {
 	/**
 	 * Hide the panel when configured to do so and its content container is empty.
 	 *
-	 * @param {HTMLElement} [element=this.element] Element whose visibility to update.
+	 * @param {HTMLElement} [element=this.element] Optional element whose visibility to update.
 	 * @returns {void}
 	 */
 	hideIfEmpty(element = this.element) {
@@ -82,7 +87,7 @@ export default class DetailPanel extends Component {
 
 	/** Replace the panel contents and update its visibility.
 	 *
-	 * @param {unknown} contents Content values to normalize and add to the panel.
+	 * @param {Content} contents Content values to normalize and add to the panel.
 	 * @returns {void}
 	 */
 	setContents(contents) {

@@ -1,3 +1,39 @@
+/**
+ * A primitive value that can be converted to a string.
+ * @typedef {string | number | boolean | bigint | undefined} Stringable
+ */
+
+/**
+ * An object that is or contains a Node element
+ * @typedef {Node | Component} ContentElement
+ */
+
+/**
+ * A value or collection of content values.
+ * @typedef {ContentElement | Stringable} HTMLParsableContent
+ */
+
+/**
+ * A value or collection of HTML-parsable content.
+ * @typedef {HTMLParsableContent | Array<HTMLParsableContent>} Contents
+ */
+
+/**
+ * A collection of HTML-parsable content.
+ *
+ * This type allows passing several content collections:
+ * - `HTMLParsableContent` covers single values of HTML-parsable content.
+ * - `Array<HTMLParsableContent>` allows arrays of HTML-parsable content.
+ * - `Iterable<HTMLParsableContent>` allows any iterable structure of HTML-parsable content.
+ * - `Map<unknown, HTMLParsableContent>` and `Record<string, HTMLParsableContent>` support keyed collections.
+ * Consumers should ensure only one structure is used at a time to avoid ambiguity.
+ *
+ * @typedef { HTMLParsableContent | Array<HTMLParsableContent> | Iterable<HTMLParsableContent>
+ * 	| Map<unknown, HTMLParsableContent>
+ * 	| Record<string, HTMLParsableContent>
+ * } ContentCollection
+ */
+
 export default class Component {
 	constructor(data) {
 		const fragment = this.#createDomFragment(data);
@@ -85,6 +121,10 @@ export default class Component {
 		}
 
 		function normalize(value) {
+			if (value === undefined) {
+				console.warn("Undefined value at HTML template interpolation.");
+				return "";
+			}
 			if (Array.isArray(value)) {
 				return value.map((val) => normalize(val)).join("");
 			}
