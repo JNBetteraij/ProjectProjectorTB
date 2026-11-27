@@ -22,11 +22,10 @@
  * A collection of HTML-parsable content.
  *
  * This type allows passing several content collections:
- * - `HTMLParsableContent` covers single values of HTML-parsable content.
- * - `Array<HTMLParsableContent>` allows arrays of HTML-parsable content.
- * - `Iterable<HTMLParsableContent>` allows any iterable structure of HTML-parsable content.
+ * - `HTMLParsableContent` allows single values of HTML-parsable content.
+ * - `Array<HTMLParsableContent>` covers arrays of HTML-parsable content.
+ * - `Iterable<HTMLParsableContent>` covers any iterable structure of HTML-parsable content.
  * - `Map<unknown, HTMLParsableContent>` and `Record<string, HTMLParsableContent>` support keyed collections.
- * Consumers should ensure only one structure is used at a time to avoid ambiguity.
  *
  * @typedef { HTMLParsableContent | Array<HTMLParsableContent> | Iterable<HTMLParsableContent>
  * 	| Map<unknown, HTMLParsableContent>
@@ -35,6 +34,7 @@
  */
 
 export default class Component {
+	displayStyles = new Map();
 	constructor(data) {
 		const fragment = this.#createDomFragment(data);
 
@@ -133,6 +133,36 @@ export default class Component {
 			}
 
 			return value;
+		}
+	}
+
+	hide() {
+		for (const element of this.elements) {
+			this.hideElement(element);
+		}
+	}
+	hideElement(element) {
+		//check if inline style exists
+		if (element.style.display) {
+			const oldStyles = this.displayStyles.get(element) ?? [];
+			oldStyles.push(element.style.display);
+			this.displayStyles.set(element, oldStyles);
+		}
+		element.style.display = "none";
+	}
+
+	show() {
+		for (const element of this.elements) {
+			this.showElement(element);
+		}
+	}
+	showElement(element) {
+		//fetch old inline display style if it exists
+		const oldStyle = this.displayStyles.get(element)?.pop();
+		if (oldStyle) {
+			element.style.display = oldStyle;
+		} else {
+			element.style.removeProperty("display");
 		}
 	}
 }
