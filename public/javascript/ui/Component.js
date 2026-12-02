@@ -33,6 +33,13 @@
  * } ContentCollection
  */
 
+/**
+ * A styleable Element class (such as HTMLElement or SVGElement).
+ * @typedef {Element & { style: CSSStyleProperties }} StyleableElement
+ */
+
+const HIDDEN_STATE = "hidden";
+
 export default class Component {
 	displayStyles = new Map();
 	constructor(data) {
@@ -50,10 +57,12 @@ export default class Component {
 		this.element = this.elements[0];
 
 		this.element.script = this;
-	}
 
-	composeComponent() {
-		throw new TypeError(`Missing implementation of constructComponent function in ${this.constructor.name}.`);
+		/** @type {WeakMap<StyleableElement, {value: string, priority: string}>} */
+		this.displayStyles = new WeakMap();
+
+		/** @type {boolean} */
+		this.hidden = false;
 	}
 
 	#createDomFragment(data) {
@@ -63,11 +72,15 @@ export default class Component {
 		return fragment;
 	}
 
+	composeComponent() {
+		throw new TypeError(`Missing implementation of constructComponent function in ${this.constructor.name}.`);
+	}
+
 	/** Normalizes a component or DOM node into a DocumentFragment.
 	 *
-	 * @param {Node|Component} node - The DOM node or component to normalize.
-	 * @returns {DocumentFragment} The normalized document fragment.
-	 * @throws {TypeError} If the provided value cannot be normalized into a DocumentFragment.
+	 * @param { Node | Component } node - The DOM node or component to normalize.
+	 * @returns { DocumentFragment } The normalized document fragment.
+	 * @throws { TypeError } If the provided value cannot be normalized into a DocumentFragment.
 	 */
 	normalizeToDocumentFragment(node) {
 		if (node instanceof DocumentFragment) {
@@ -136,33 +149,96 @@ export default class Component {
 		}
 	}
 
+	/**
+	 * Hides the entire component.
+	 */
 	hide() {
+		this.hidden = true;
+
 		for (const element of this.elements) {
-			this.hideElement(element);
+			// Preserve individually hidden elements.
+			if (element.hasAttribute("hidden")) continue;
+
+			this.hideElement(element, HIDDEN_STATE);
 		}
-	}
-	hideElement(element) {
-		//check if inline style exists
-		if (element.style.display) {
-			const oldStyles = this.displayStyles.get(element) ?? [];
-			oldStyles.push(element.style.display);
-			this.displayStyles.set(element, oldStyles);
-		}
-		element.style.display = "none";
 	}
 
+	/**
+	 * Hides an individual element.
+	 *
+	 * @param {StyleableElement} element
+	 */
+	hideElement(element, hiddenState = "") {
+		storeDisplayStyle(element, this.displayStyles);
+
+		element.setAttribute("hidden", hiddenState);
+		element.style.setProperty("display", "none", "important");
+
+		return;
+		/**
+		 * Stores an element's original inline display declaration.
+		 *
+		 * @param {StyleableElement} element
+		 */
+		function storeDisplayStyle(element, displayStyles) {
+			if (displayStyles.has(element)) return;
+
+			displayStyles.set(element, {
+				value: element.style.getPropertyValue("display"),
+				priority: element.style.getPropertyPriority("display"),
+			});
+		}
+	}
+
+	/**
+	 * Shows the entire component.
+	 */
 	show() {
+		this.hidden = false;
+
 		for (const element of this.elements) {
+			// Only restore elements hidden by the component.
+			if (element.getAttribute("hidden") !== HIDDEN_STATE) continue;
+
 			this.showElement(element);
 		}
 	}
+
+	/** Restores an element's original inline display declaration.
+	 *
+	 * @param {StyleableElement} element
+	 */
 	showElement(element) {
-		//fetch old inline display style if it exists
-		const oldStyle = this.displayStyles.get(element)?.pop();
-		if (oldStyle) {
-			element.style.display = oldStyle;
-		} else {
-			element.style.removeProperty("display");
+		const hiddenState = element.getAttribute("hidden");
+		if (hiddenState === null) return;
+
+		if (this.hidden) {
+			element.setAttribute("hidden", HIDDEN_STATE);
+			return;
+		}
+
+		element.removeAttribute("hidden");
+		restoreDisplay(element, this.displayStyles);
+
+		return;
+
+		/**
+		 * Restores an element's original inline display declaration.
+		 *
+		 * @param {StyleableElement} element
+		 */
+		function restoreDisplay(element, displayStyles) {
+			const original = displayStyles.get(element);
+
+			if (!original) return;
+
+			if (original.value) {
+				element.style.setProperty("display", original.value, original.priority);
+			} else {
+				element.style.removeProperty("display");
+			}
+
+			displayStyles.delete(element);
 		}
 	}
 }
